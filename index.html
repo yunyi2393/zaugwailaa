@@ -1,0 +1,1151 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>走鬼啦！Lau Gwai La!</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #0b1120;
+            color: #f8fafc;
+            font-family: 'Noto Sans TC', system-ui, -apple-system, sans-serif;
+        }
+
+        /* 霓虹燈文字效果 */
+        .neon-gold {
+            color: #fde047;
+            text-shadow: 0 0 8px rgba(250, 204, 21, 0.75), 0 0 20px rgba(234, 179, 8, 0.45);
+        }
+        .neon-red {
+            color: #fda4af;
+            text-shadow: 0 0 8px rgba(244, 63, 94, 0.8), 0 0 18px rgba(225, 29, 72, 0.5);
+        }
+        .neon-blue {
+            color: #7dd3fc;
+            text-shadow: 0 0 8px rgba(56, 189, 248, 0.75), 0 0 18px rgba(14, 165, 233, 0.45);
+        }
+
+        /* 浮動文字 */
+        @keyframes floatUp {
+            0% { transform: translate(-50%, 0); opacity: 1; }
+            100% { transform: translate(-50%, -44px); opacity: 0; }
+        }
+        .float-up {
+            animation: floatUp 1.1s ease-out forwards;
+        }
+
+        /* 手推車車轆 360 度順暢旋轉 */
+        .cart-wheel {
+            transform-box: fill-box;
+            transform-origin: center;
+        }
+        @keyframes wheelSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spinning .cart-wheel {
+            animation: wheelSpin 0.45s linear infinite;
+        }
+
+        /* 走鬼時手推車輕微左右震動（唔會歪掉） */
+        /* 走鬼時手推車輕微上下顛簸（唔再左右擺，避免誤以為向錯方向） */
+        @keyframes cartShake {
+            0%, 100% { transform: translate(-50%, 0); }
+            50% { transform: translate(-50%, -3px); }
+        }
+        .cart-escaping {
+            animation: cartShake 0.14s infinite;
+        }
+
+        /* 蒸氣飄升 */
+        @keyframes steamRise {
+            0% { transform: translateY(0) scale(0.9); opacity: 0.65; }
+            100% { transform: translateY(-22px) scale(1.4); opacity: 0; }
+        }
+        .steam {
+            animation: steamRise 1.6s ease-out infinite;
+        }
+        .steam-delay {
+            animation-delay: 0.6s;
+        }
+
+        /* 拉人隊迫近時嘅緊張暗角脈動（無強制大字警報） */
+        @keyframes dangerVignettePulse {
+            0%, 100% { box-shadow: inset 0 0 36px rgba(220, 38, 38, 0.28); }
+            50% { box-shadow: inset 0 0 78px rgba(220, 38, 38, 0.72); }
+        }
+        .tension-mid {
+            box-shadow: inset 0 0 42px rgba(220, 38, 38, 0.35);
+        }
+        .tension-high {
+            animation: dangerVignettePulse 0.48s infinite ease-in-out;
+        }
+
+        /* 極近距離輕微畫面震動 */
+        @keyframes microShake {
+            0%, 100% { transform: translate(0, 0); }
+            25% { transform: translate(-1.5px, 1px); }
+            75% { transform: translate(1.5px, -1px); }
+        }
+        .scene-shake {
+            animation: microShake 0.16s infinite;
+        }
+
+        /* 懷舊按鍵按壓感 */
+        .btn-retro {
+            transition: transform 0.08s ease, filter 0.12s ease, background-color 0.12s ease;
+        }
+        .btn-retro:active {
+            transform: scale(0.95);
+        }
+    </style>
+</head>
+<body class="bg-slate-950 text-slate-100">
+    <!-- 主容器：鎖定 100dvh 免上下滾動 -->
+    <div id="app" class="relative w-full h-full max-w-5xl mx-auto overflow-hidden flex flex-col bg-slate-900 shadow-2xl">
+
+        <!-- ========== 畫面 1：主選單 ========== -->
+        <div id="screenMenu" class="w-full h-full flex flex-col items-center justify-center p-4 bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+            <!-- 懷舊招牌標題 -->
+            <div class="text-center mb-6">
+                <div class="inline-block px-4 py-1 rounded-full bg-amber-500/20 border border-amber-400/50 text-amber-300 text-xs font-bold tracking-widest mb-3">
+                    一九七〇至八〇年代・香港街頭
+                </div>
+                <h1 class="text-5xl sm:text-6xl font-black neon-gold tracking-wider mb-2">走鬼啦！</h1>
+                <p class="text-sm text-slate-400 tracking-wide">眼觀四路・耳聽八方・手快有手慢冇</p>
+            </div>
+
+            <!-- 資金顯示 -->
+            <div class="mb-6 px-5 py-2 rounded-2xl bg-slate-800/90 border border-amber-400/40 flex items-center gap-2">
+                <span class="text-xs text-slate-400 font-bold">目前資金</span>
+                <span id="menuMoney" class="text-xl font-black text-amber-300">$0</span>
+            </div>
+
+            <!-- 主選單按鈕 -->
+            <div class="w-full max-w-sm space-y-3">
+                <button onclick="openScreen('screenStages')" class="btn-retro w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 border-2 border-amber-200 text-slate-950 font-black text-lg shadow-lg tracking-wider">
+                    闖關模式（八大關卡）
+                </button>
+                <button onclick="startEndlessMode()" class="btn-retro w-full py-3.5 rounded-xl bg-gradient-to-r from-rose-700 to-red-800 hover:from-rose-600 hover:to-red-700 border-2 border-rose-300 text-white font-black text-lg shadow-lg tracking-wider">
+                    無限模式
+                </button>
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="openScreen('screenUpgrades')" class="btn-retro py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-400/60 text-amber-300 font-bold text-sm">
+                        升級改裝
+                    </button>
+                    <button onclick="openScreen('screenAchievements')" class="btn-retro py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-emerald-400/60 text-emerald-300 font-bold text-sm">
+                        成就徽章
+                    </button>
+                    <button onclick="openTutorial()" class="btn-retro py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-sky-400/60 text-sky-300 font-bold text-sm">
+                        玩法教學
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 畫面 2：闖關模式關卡選擇 ========== -->
+        <div id="screenStages" class="hidden w-full h-full flex flex-col p-4 bg-slate-950">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-black neon-gold">闖關模式</h2>
+                <button onclick="openScreen('screenMenu')" class="btn-retro px-4 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-sm font-bold text-slate-200">返主頁</button>
+            </div>
+            <div id="stageList" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4"></div>
+        </div>
+
+        <!-- ========== 畫面 3：升級改裝 ========== -->
+        <div id="screenUpgrades" class="hidden w-full h-full flex flex-col p-4 bg-slate-950">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h2 class="text-xl font-black neon-gold">手推車升級改裝</h2>
+                    <div class="text-xs text-slate-400">可用資金：<span id="upgradeMoney" class="text-amber-300 font-bold">$0</span></div>
+                </div>
+                <button onclick="openScreen('screenMenu')" class="btn-retro px-4 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-sm font-bold text-slate-200">返主頁</button>
+            </div>
+            <div id="upgradeList" class="flex-1 overflow-y-auto space-y-3 pb-4"></div>
+        </div>
+
+        <!-- ========== 畫面 4：成就徽章 ========== -->
+        <div id="screenAchievements" class="hidden w-full h-full flex flex-col p-4 bg-slate-950">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-xl font-black text-emerald-300">成就徽章</h2>
+                <button onclick="openScreen('screenMenu')" class="btn-retro px-4 py-1.5 rounded-lg bg-slate-800 border border-slate-600 text-sm font-bold text-slate-200">返主頁</button>
+            </div>
+            <div id="achievementList" class="flex-1 overflow-y-auto grid grid-cols-1 sm:grid-cols-2 gap-3 pb-4"></div>
+        </div>
+
+        <!-- ========== 畫面 5：遊戲主畫面（iPad 單版免滾動） ========== -->
+        <div id="screenGame" class="hidden w-full h-full flex flex-col bg-slate-950 overflow-hidden">
+            <!-- 頂部狀態列 -->
+            <div class="flex-none px-3 py-2 bg-slate-900/95 border-b border-slate-700 flex items-center justify-between gap-2 text-xs sm:text-sm">
+                <div class="flex items-center gap-2 min-w-0">
+                    <span id="hudPeriod" class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/50 text-amber-300 font-bold whitespace-nowrap">早市</span>
+                    <span id="hudGoal" class="text-slate-200 font-bold truncate">目標：$120</span>
+                </div>
+                <div class="flex items-center gap-3 flex-none">
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 leading-none">本局營收</div>
+                        <div id="hudSessionMoney" class="font-black text-emerald-400 text-sm sm:text-base leading-tight">$0</div>
+                    </div>
+                    <div class="text-right">
+                        <div class="text-[10px] text-slate-400 leading-none">總資金</div>
+                        <div id="hudTotalMoney" class="font-black text-amber-300 text-sm sm:text-base leading-tight">$0</div>
+                    </div>
+                    <button onclick="quitToMenu()" class="btn-retro px-2.5 py-1 rounded-lg bg-slate-800 border border-slate-600 text-xs font-bold text-slate-200">離開</button>
+                </div>
+            </div>
+
+            <!-- 中間街景區（Flex 自適應高度） -->
+            <div id="streetScene" class="relative flex-1 min-h-[180px] overflow-hidden bg-gradient-to-b from-slate-800 via-slate-700 to-slate-800 border-b-4 border-slate-950">
+                <!-- 唐樓與霓虹招牌背景 -->
+                <div class="absolute inset-x-0 top-0 bottom-12 flex items-end justify-between px-4 opacity-90 pointer-events-none">
+                    <div class="w-1/4 h-4/5 bg-slate-900/70 border-x border-slate-700 flex flex-col items-center pt-3 gap-2">
+                        <div class="px-2 py-1 border-2 border-rose-500/80 text-rose-400 text-xs font-black rounded">押</div>
+                        <div class="grid grid-cols-2 gap-1.5 w-3/4">
+                            <div class="h-4 bg-amber-200/20 rounded-sm"></div>
+                            <div class="h-4 bg-amber-200/10 rounded-sm"></div>
+                            <div class="h-4 bg-amber-200/10 rounded-sm"></div>
+                            <div class="h-4 bg-amber-200/30 rounded-sm"></div>
+                        </div>
+                        <!-- 舊式綠色捲閘舖面 -->
+                        <div class="mt-auto w-full h-10 bg-emerald-950/80 border-t border-emerald-700/60 flex flex-col justify-evenly px-1">
+                            <div class="h-0.5 bg-emerald-800/70"></div>
+                            <div class="h-0.5 bg-emerald-800/70"></div>
+                            <div class="h-0.5 bg-emerald-800/70"></div>
+                        </div>
+                    </div>
+                    <div class="w-1/3 h-3/4 bg-slate-900/60 border-x border-slate-700 flex flex-col items-center pt-3 gap-2">
+                        <div class="px-3 py-0.5 border-2 border-sky-400/70 text-sky-300 text-xs font-black rounded tracking-widest">冰室</div>
+                        <div class="grid grid-cols-3 gap-1.5 w-4/5">
+                            <div class="h-4 bg-sky-200/20 rounded-sm"></div>
+                            <div class="h-4 bg-sky-200/10 rounded-sm"></div>
+                            <div class="h-4 bg-sky-200/25 rounded-sm"></div>
+                        </div>
+                        <!-- 暖光玻璃櫥窗 -->
+                        <div class="mt-auto w-full h-9 bg-amber-900/30 border-t border-amber-500/40 flex items-center justify-around px-2">
+                            <div class="w-6 h-5 bg-amber-200/25 rounded-t-sm"></div>
+                            <div class="w-6 h-5 bg-amber-200/15 rounded-t-sm"></div>
+                        </div>
+                    </div>
+                    <div class="w-1/4 h-5/6 bg-slate-900/70 border-x border-slate-700 flex flex-col items-center pt-3 gap-2">
+                        <div class="px-2 py-1 border-2 border-amber-400/80 text-amber-300 text-xs font-black rounded">茶餐廳</div>
+                        <div class="grid grid-cols-2 gap-1.5 w-3/4">
+                            <div class="h-4 bg-amber-200/25 rounded-sm"></div>
+                            <div class="h-4 bg-amber-200/15 rounded-sm"></div>
+                        </div>
+                        <!-- 舊式灰色鐵閘 -->
+                        <div class="mt-auto w-full h-10 bg-slate-800/90 border-t border-slate-600 flex flex-col justify-evenly px-1">
+                            <div class="h-0.5 bg-slate-600/70"></div>
+                            <div class="h-0.5 bg-slate-600/70"></div>
+                            <div class="h-0.5 bg-slate-600/70"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 街頭氣氛插圖層（路燈、燈籠、郵筒、木箱、排隊街坊，純 SVG 零 Emoji） -->
+                <div class="pointer-events-none absolute inset-0 z-[5]">
+                    <!-- 左側舊式路燈 + 燈暈 -->
+                    <svg viewBox="0 0 60 180" class="absolute left-2 sm:left-6 bottom-12 w-10 h-32 opacity-90">
+                        <defs>
+                            <radialGradient id="lampGlow" cx="50%" cy="50%" r="50%">
+                                <stop offset="0%" stop-color="#fde68a" stop-opacity="0.55"/>
+                                <stop offset="100%" stop-color="#fde68a" stop-opacity="0"/>
+                            </radialGradient>
+                        </defs>
+                        <rect x="14" y="22" width="5" height="158" fill="#334155"/>
+                        <path d="M16 26 Q32 10 42 22" fill="none" stroke="#475569" stroke-width="4" stroke-linecap="round"/>
+                        <ellipse cx="42" cy="24" rx="8" ry="4" fill="#fef08a"/>
+                        <circle cx="42" cy="30" r="24" fill="url(#lampGlow)"/>
+                    </svg>
+
+                    <!-- 右側紅燈籠串 -->
+                    <svg viewBox="0 0 80 60" class="absolute right-4 sm:right-10 top-4 w-16 h-12 opacity-85">
+                        <line x1="0" y1="6" x2="80" y2="12" stroke="#475569" stroke-width="2"/>
+                        <g>
+                            <line x1="20" y1="8" x2="20" y2="18" stroke="#fbbf24" stroke-width="1.5"/>
+                            <ellipse cx="20" cy="28" rx="10" ry="12" fill="#dc2626" stroke="#fbbf24" stroke-width="1.5"/>
+                            <rect x="15" y="16" width="10" height="3" fill="#fbbf24"/>
+                            <rect x="16" y="39" width="8" height="3" fill="#fbbf24"/>
+                            <line x1="20" y1="42" x2="20" y2="50" stroke="#fbbf24" stroke-width="2"/>
+                        </g>
+                        <g>
+                            <line x1="56" y1="10" x2="56" y2="20" stroke="#fbbf24" stroke-width="1.5"/>
+                            <ellipse cx="56" cy="30" rx="9" ry="11" fill="#b91c1c" stroke="#fbbf24" stroke-width="1.5"/>
+                            <rect x="52" y="19" width="8" height="3" fill="#fbbf24"/>
+                            <rect x="53" y="40" width="6" height="3" fill="#fbbf24"/>
+                            <line x1="56" y1="43" x2="56" y2="50" stroke="#fbbf24" stroke-width="2"/>
+                        </g>
+                    </svg>
+
+                    <!-- 左側街邊木箱與紅白藍膠袋 -->
+                    <svg viewBox="0 0 80 56" class="hidden sm:block absolute left-14 bottom-10 w-16 h-11 opacity-90">
+                        <rect x="4" y="24" width="32" height="28" rx="2" fill="#92400e" stroke="#451a03" stroke-width="2"/>
+                        <line x1="4" y1="34" x2="36" y2="34" stroke="#451a03" stroke-width="1.5"/>
+                        <line x1="4" y1="44" x2="36" y2="44" stroke="#451a03" stroke-width="1.5"/>
+                        <!-- 紅白藍膠袋 -->
+                        <path d="M40 22 L70 22 L74 52 L36 52 Z" fill="#1d4ed8" stroke="#f8fafc" stroke-width="1.5"/>
+                        <line x1="48" y1="22" x2="46" y2="52" stroke="#f8fafc" stroke-width="3"/>
+                        <line x1="60" y1="22" x2="62" y2="52" stroke="#dc2626" stroke-width="3"/>
+                        <path d="M46 22 Q55 12 64 22" fill="none" stroke="#dc2626" stroke-width="2.5"/>
+                    </svg>
+
+                    <!-- 右側懷舊綠色郵筒 / 垃圾桶 -->
+                    <svg viewBox="0 0 40 70" class="absolute right-3 sm:right-8 bottom-10 w-9 h-16 opacity-90">
+                        <rect x="6" y="14" width="28" height="52" rx="4" fill="#15803d" stroke="#052e16" stroke-width="2"/>
+                        <path d="M4 14 Q20 2 36 14 Z" fill="#166534" stroke="#052e16" stroke-width="2"/>
+                        <rect x="11" y="24" width="18" height="4" rx="1" fill="#052e16"/>
+                        <rect x="12" y="34" width="16" height="10" rx="1" fill="#dcfce7" opacity="0.85"/>
+                    </svg>
+
+                    <!-- 手推車左邊排隊客人（SVG 街坊剪影） -->
+                    <svg viewBox="0 0 70 76" class="hidden sm:block absolute bottom-7 left-[22%] w-16 h-16 opacity-90">
+                        <!-- 客人 1 -->
+                        <circle cx="20" cy="18" r="7" fill="#fde68a" stroke="#1e293b" stroke-width="1.5"/>
+                        <path d="M11 27 Q20 25 29 27 L31 54 L9 54 Z" fill="#0f766e" stroke="#1e293b" stroke-width="1.5"/>
+                        <rect x="12" y="54" width="6" height="18" rx="2" fill="#334155"/>
+                        <rect x="22" y="54" width="6" height="18" rx="2" fill="#334155"/>
+                        <!-- 客人 2（稍後） -->
+                        <circle cx="48" cy="22" r="6.5" fill="#fed7aa" stroke="#1e293b" stroke-width="1.5"/>
+                        <path d="M40 31 Q48 29 56 31 L58 55 L38 55 Z" fill="#7e22ce" stroke="#1e293b" stroke-width="1.5"/>
+                        <rect x="41" y="55" width="5.5" height="16" rx="2" fill="#1e293b"/>
+                        <rect x="49.5" y="55" width="5.5" height="16" rx="2" fill="#1e293b"/>
+                    </svg>
+                </div>
+
+                <!-- 客人純文字柯打氣泡 -->
+                <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 w-[92%] max-w-md">
+                    <div class="bg-amber-50 text-slate-900 border-2 border-amber-600 rounded-2xl px-3.5 py-2 shadow-xl">
+                        <div class="flex items-center justify-between text-[11px] font-bold text-amber-800 mb-0.5">
+                            <span>客人落單</span>
+                            <span id="hudStreak" class="text-rose-700">連中：0</span>
+                        </div>
+                        <div id="orderText" class="text-sm sm:text-base font-black leading-snug">
+                            準備開檔...
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 浮動訊息層 -->
+                <div id="floatingLayer" class="pointer-events-none absolute inset-0 z-30"></div>
+
+                <!-- 行人路地面 -->
+                <div class="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-b from-stone-600 to-stone-800 border-t-2 border-stone-400"></div>
+
+                <!-- 拉人隊（SVG 制服人物，無強制大字警報） -->
+                <div id="officerEntity" class="hidden absolute bottom-6 z-20 w-14 h-20 transition-all duration-100 pointer-events-none origin-bottom">
+                    <svg viewBox="0 0 60 90" class="w-full h-full drop-shadow-[0_0_8px_rgba(255,255,255,0.65)]">
+                        <!-- 警帽 -->
+                        <path d="M16 18 L44 18 L41 8 L19 8 Z" fill="#1e293b" stroke="#f8fafc" stroke-width="2"/>
+                        <rect x="14" y="18" width="32" height="5" rx="2" fill="#0f172a"/>
+                        <circle cx="30" cy="13" r="2.5" fill="#fbbf24"/>
+                        <!-- 頭 -->
+                        <circle cx="30" cy="30" r="10" fill="#fde68a" stroke="#1e293b" stroke-width="1.5"/>
+                        <!-- 制服上身 -->
+                        <path d="M14 42 Q30 38 46 42 L48 68 L12 68 Z" fill="#1d4ed8" stroke="#f8fafc" stroke-width="2"/>
+                        <!-- 肩章與皮帶 -->
+                        <rect x="15" y="42" width="7" height="3" fill="#fbbf24"/>
+                        <rect x="38" y="42" width="7" height="3" fill="#fbbf24"/>
+                        <rect x="13" y="60" width="34" height="5" fill="#0f172a"/>
+                        <rect x="26" y="59" width="8" height="7" fill="#fbbf24"/>
+                        <!-- 手臂 -->
+                        <path d="M14 44 L6 58" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                        <path d="M46 44 L54 58" stroke="#1d4ed8" stroke-width="6" stroke-linecap="round"/>
+                        <!-- 褲與腳 -->
+                        <rect x="16" y="68" width="11" height="18" rx="3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+                        <rect x="33" y="68" width="11" height="18" rx="3" fill="#0f172a" stroke="#94a3b8" stroke-width="1"/>
+                    </svg>
+                </div>
+
+                <!-- 手推車（SVG 擺正 + 360度順暢車轆） -->
+                <div id="cartEntity" class="absolute bottom-5 left-1/2 -translate-x-1/2 z-10 w-32 h-20 sm:w-44 sm:h-28">
+                    <svg viewBox="0 0 180 110" class="w-full h-full drop-shadow-2xl">
+                        <!-- 蒸氣 -->
+                        <circle class="steam" cx="62" cy="28" r="7" fill="rgba(255,255,255,0.45)"/>
+                        <circle class="steam steam-delay" cx="95" cy="24" r="6" fill="rgba(255,255,255,0.35)"/>
+                        <!-- 紅白藍棚頂條紋 -->
+                        <rect x="18" y="18" width="144" height="10" rx="3" fill="#dc2626"/>
+                        <rect x="42" y="18" width="24" height="10" fill="#f8fafc"/>
+                        <rect x="90" y="18" width="24" height="10" fill="#2563eb"/>
+                        <rect x="138" y="18" width="24" height="10" fill="#f8fafc"/>
+                        <!-- 支架 -->
+                        <rect x="26" y="28" width="4" height="32" fill="#94a3b8"/>
+                        <rect x="150" y="28" width="4" height="32" fill="#94a3b8"/>
+                        <!-- 車身 -->
+                        <rect x="20" y="54" width="140" height="34" rx="4" fill="#b45309" stroke="#fde68a" stroke-width="2"/>
+                        <rect x="26" y="60" width="128" height="22" rx="2" fill="#92400e"/>
+                        <!-- 爐面鍋具 -->
+                        <rect x="44" y="46" width="38" height="9" rx="2" fill="#cbd5e1" stroke="#475569" stroke-width="1.5"/>
+                        <rect x="96" y="48" width="32" height="7" rx="2" fill="#94a3b8" stroke="#475569" stroke-width="1.5"/>
+                        <!-- 推手 -->
+                        <path d="M160 62 L176 58" stroke="#cbd5e1" stroke-width="4" stroke-linecap="round"/>
+                        <!-- 左車轆（360度順暢旋轉） -->
+                        <g class="cart-wheel">
+                            <circle cx="52" cy="92" r="13" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+                            <line x1="52" y1="79" x2="52" y2="105" stroke="#cbd5e1" stroke-width="2"/>
+                            <line x1="39" y1="92" x2="65" y2="92" stroke="#cbd5e1" stroke-width="2"/>
+                            <circle cx="52" cy="92" r="3" fill="#fbbf24"/>
+                        </g>
+                        <!-- 右車轆（360度順暢旋轉） -->
+                        <g class="cart-wheel">
+                            <circle cx="128" cy="92" r="13" fill="#1e293b" stroke="#94a3b8" stroke-width="3"/>
+                            <line x1="128" y1="79" x2="128" y2="105" stroke="#cbd5e1" stroke-width="2"/>
+                            <line x1="115" y1="92" x2="141" y2="92" stroke="#cbd5e1" stroke-width="2"/>
+                            <circle cx="128" cy="92" r="3" fill="#fbbf24"/>
+                        </g>
+                    </svg>
+                </div>
+
+                <!-- 走鬼進度條（只喺開始走鬼時顯示） -->
+                <div id="escapeBarWrap" class="hidden absolute bottom-1 left-1/2 -translate-x-1/2 w-[85%] max-w-sm bg-slate-950/90 border border-amber-400 rounded-full p-1 z-30">
+                    <div id="escapeBar" class="h-3 rounded-full bg-gradient-to-r from-amber-400 to-emerald-400 w-0 transition-all duration-75"></div>
+                </div>
+            </div>
+
+            <!-- 底部操作區（iPad 橫屏自動轉左右雙欄，一版睇晒） -->
+            <div class="flex-none bg-slate-900 p-2 sm:p-2.5 border-t border-slate-700 w-full">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-2 mb-2 w-full">
+                    <!-- 主食選擇 -->
+                    <div class="w-full">
+                        <div class="text-[11px] font-bold text-amber-300 mb-1">1. 揀主食（可多選）</div>
+                        <div id="foodButtons" class="grid grid-cols-3 gap-1.5 w-full"></div>
+                    </div>
+                    <!-- 調味要求（加大按鈕 + SVG 剔號高亮） -->
+                    <div class="w-full">
+                        <div class="text-[11px] font-bold text-emerald-300 mb-1">2. 揀調味要求（可多選）</div>
+                        <div id="modifierButtons" class="grid grid-cols-3 gap-1.5 w-full"></div>
+                    </div>
+                </div>
+
+                <!-- 最底操作列：出餐 & 走鬼 -->
+                <div class="grid grid-cols-2 gap-2 w-full">
+                    <button id="btnServe" onclick="serveOrder()" class="btn-retro w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-400 hover:to-teal-500 border-2 border-emerald-200 text-slate-950 font-black text-base sm:text-lg shadow-lg">
+                        即時出餐
+                    </button>
+                    <button id="btnEscape" onclick="triggerEscapeTap()" class="btn-retro w-full py-3.5 rounded-xl bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 border-2 border-rose-200 text-white font-black text-base sm:text-lg shadow-lg">
+                        走鬼！（連撳 / Space）
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== 彈窗：簡短新手教學 ========== -->
+        <div id="modalTutorial" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-slate-900 border-2 border-sky-400 rounded-2xl p-5 shadow-2xl">
+                <h3 class="text-xl font-black neon-blue text-center mb-3">簡短新手教學</h3>
+                <div class="space-y-2.5 text-xs sm:text-sm text-slate-200 leading-relaxed mb-4">
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5">
+                        <span class="font-black text-amber-300">一、即時出餐：</span>
+                        睇清客人對話氣泡，揀啱「主食」同「調味要求」，撳出餐即時收錢。
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5">
+                        <span class="font-black text-rose-400">二、落錯扣本錢：</span>
+                        落錯單會直接扣食物本錢，可以扣到變負數；跌到 <span class="font-black text-rose-300">-$50</span> 就會爆煲輸局。
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5">
+                        <span class="font-black text-emerald-300">三、自己留意拉人隊：</span>
+                        無強制警報彈窗，請眼觀四路留意左右街角；佢越行越近畫面會變緊張，即刻連撳「走鬼！」或空白鍵。
+                    </div>
+                    <div class="bg-slate-800/90 border border-slate-700 rounded-xl p-2.5">
+                        <span class="font-black text-sky-300">四、後期變體柯打：</span>
+                        之後關卡客人會用唔完全一樣嘅口語講調味（例如「唔要辣」、「燶少少」），要靈活對返正確按鈕。
+                    </div>
+                </div>
+                <button id="btnCloseTutorial" class="btn-retro w-full py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-sm">
+                    明晒，即刻開檔！
+                </button>
+            </div>
+        </div>
+
+        <!-- ========== 彈窗：遊戲結算 ========== -->
+        <div id="modalResult" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+            <div class="w-full max-w-sm bg-slate-900 border-2 border-amber-400 rounded-2xl p-5 text-center shadow-2xl">
+                <h3 id="resultTitle" class="text-2xl font-black neon-gold mb-2">收檔！</h3>
+                <p id="resultDesc" class="text-sm text-slate-300 mb-4 leading-relaxed"></p>
+                <div class="bg-slate-800 rounded-xl p-3 mb-4 text-sm space-y-1">
+                    <div class="flex justify-between"><span class="text-slate-400">本局營收</span><span id="resSession" class="font-black text-emerald-400">$0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">完成柯打</span><span id="resServed" class="font-bold text-white">0</span></div>
+                    <div class="flex justify-between"><span class="text-slate-400">成功走鬼</span><span id="resEscaped" class="font-bold text-amber-300">0</span></div>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="closeResultAndMenu()" class="btn-retro py-2.5 rounded-xl bg-slate-700 hover:bg-slate-600 text-white font-bold text-sm">返主頁</button>
+                    <button id="btnRetry" onclick="retryLastGame()" class="btn-retro py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm">再戰一局</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'lau_gwai_la_save_v3';
+
+        const ALL_MODIFIERS = ['多醬', '走辣', '加甜醬', '多芝麻', '走青/走蔥', '加胡椒', '多豉油', '多腩汁', '微焦'];
+
+        // 後期柯打口語變體對照表
+        const MOD_ALIASES = {
+            '多醬': ['加多啲醬汁', '醬落重手啲', '要重醬'],
+            '走辣': ['唔要辣', '千祈咪落辣', '免辣'],
+            '加甜醬': ['落啲甜醬', '要甜醬', '甜醬多啲'],
+            '多芝麻': ['撒多啲芝麻', '芝麻重手啲', '加多啲芝麻'],
+            '走青/走蔥': ['唔要蔥', '走蔥走青', '咪落青'],
+            '加胡椒': ['落啲胡椒粉', '胡椒多啲', '加少少胡椒'],
+            '多豉油': ['淋多啲豉油', '豉油重手啲', '加多啲豉油'],
+            '多腩汁': ['淋多啲腩汁', '腩汁要足', '加多啲腩汁'],
+            '微焦': ['燶少少', '香口燶啲', '焗脆少少']
+        };
+
+        const PERIODS = [
+            {
+                id: 0, name: '早市 06:00-11:00',
+                foods: [
+                    { id: 'cheungfun', name: '腸粉', price: 18, cost: 8, mods: ['加甜醬', '多芝麻', '多豉油', '多醬'] },
+                    { id: 'fishball', name: '咖喱魚蛋', price: 20, cost: 9, mods: ['多醬', '走辣', '加胡椒'] },
+                    { id: 'wanzai', name: '碗仔翅', price: 24, cost: 11, mods: ['加胡椒', '走青/走蔥', '多豉油'] },
+                    { id: 'siomai', name: '魚肉燒賣', price: 16, cost: 7, mods: ['多豉油', '多醬', '走辣'] },
+                    { id: 'congee', name: '白粥', price: 15, cost: 6, mods: ['走青/走蔥', '加胡椒', '多豉油'] },
+                    { id: 'frieddough', name: '油炸鬼', price: 14, cost: 6, mods: ['微焦', '多芝麻', '多豉油'] }
+                ]
+            },
+            {
+                id: 1, name: '晏晝 12:00-14:30',
+                foods: [
+                    { id: 'cartnoodle', name: '車仔麵', price: 32, cost: 14, mods: ['多腩汁', '走青/走蔥', '走辣', '多醬'] },
+                    { id: 'sanbou', name: '煎釀三寶', price: 22, cost: 10, mods: ['多豉油', '微焦', '多醬'] },
+                    { id: 'lettucefish', name: '生菜魚肉', price: 24, cost: 11, mods: ['加胡椒', '走青/走蔥', '多豉油'] },
+                    { id: 'radishbeef', name: '蘿蔔牛腩', price: 34, cost: 15, mods: ['多腩汁', '走青/走蔥', '加胡椒'] },
+                    { id: 'friednoodle', name: '豉油皇炒麵', price: 26, cost: 12, mods: ['多豉油', '走青/走蔥', '多芝麻'] },
+                    { id: 'soupnoodle', name: '雲吞麵', price: 30, cost: 13, mods: ['走青/走蔥', '加胡椒', '多豉油'] }
+                ]
+            },
+            {
+                id: 2, name: '放工放學 15:00-19:00',
+                foods: [
+                    { id: 'eggpuff', name: '雞蛋仔', price: 22, cost: 10, mods: ['微焦', '多芝麻', '加甜醬'] },
+                    { id: 'waffle', name: '格仔餅', price: 24, cost: 11, mods: ['多醬', '微焦', '加甜醬'] },
+                    { id: 'stinkytofu', name: '臭豆腐', price: 26, cost: 12, mods: ['多醬', '走辣', '加甜醬'] },
+                    { id: 'putchaiko', name: '缽仔糕', price: 14, cost: 6, mods: ['多芝麻', '加甜醬'] },
+                    { id: 'dragonbeard', name: '龍鬚糖', price: 20, cost: 9, mods: ['多芝麻', '加甜醬'] },
+                    { id: 'coldnoodle', name: '冷撈麵', price: 22, cost: 10, mods: ['多醬', '走辣', '多芝麻'] }
+                ]
+            },
+            {
+                id: 3, name: '夜市 19:30-03:00',
+                foods: [
+                    { id: 'beefoffal', name: '牛雜', price: 36, cost: 16, mods: ['多腩汁', '走辣', '加胡椒', '走青/走蔥'] },
+                    { id: 'chestnut', name: '炒栗子', price: 28, cost: 13, mods: ['微焦', '多芝麻'] },
+                    { id: 'claypot', name: '煲仔飯', price: 48, cost: 22, mods: ['多豉油', '微焦', '走青/走蔥'] },
+                    { id: 'friedsquid', name: '炸魷魚鬚', price: 30, cost: 14, mods: ['加胡椒', '微焦', '走辣'] },
+                    { id: 'snakesoup', name: '蛇羹', price: 42, cost: 19, mods: ['加胡椒', '走青/走蔥'] },
+                    { id: 'spicysnail', name: '辣酒煮花螺', price: 46, cost: 21, mods: ['走辣', '走青/走蔥', '多醬'] }
+                ]
+            }
+        ];
+
+        const STAGES = [
+            { id: 1, name: '第1關：早市初出茅廬', periodId: 0, targetMoney: 90, policeRate: 0.045, spawnMin: 9000, spawnMax: 14000, desc: '送分關都過唔到就早啲收檔返屋企瞓啦，賺夠 $90。' },
+            { id: 2, name: '第2關：旺角晏晝急趕', periodId: 1, targetMoney: 140, policeRate: 0.055, spawnMin: 8000, spawnMax: 12000, desc: '手腳慢少少都等食塵啦，拉人隊唔會等你，目標 $140。' },
+            { id: 3, name: '第3關：放學高峰變體單', periodId: 2, targetMoney: 180, policeRate: 0.062, spawnMin: 7500, spawnMax: 11500, desc: '唔識聽人話？啲客開始反口啦，睇路執生，目標 $180。' },
+            { id: 4, name: '第4關：廟街夜市試煉', periodId: 3, targetMoney: 240, policeRate: 0.072, spawnMin: 6800, spawnMax: 10500, desc: '牛雜都未識執仲想喺廟街搵食？目標 $240。' },
+            { id: 5, name: '第5關：銅鑼灣連環走鬼', periodId: 1, targetMoney: 300, policeRate: 0.082, spawnMin: 6200, spawnMax: 9500, desc: '唔好話我冇提你，今關跑慢兩步就等充公，目標 $300。' },
+            { id: 6, name: '第6關：深水埗大心臟', periodId: 2, targetMoney: 360, policeRate: 0.092, spawnMin: 5600, spawnMax: 9000, desc: '手震未？震就咪學人擺檔，夠膽就賺夠 $360。' },
+            { id: 7, name: '第7關：尖沙咀極速夜市', periodId: 3, targetMoney: 440, policeRate: 0.105, spawnMin: 5000, spawnMax: 8500, desc: '拉人隊快過你眨眼，仲發夢？即刻開檔衝 $440。' },
+            { id: 8, name: '第8關：傳奇走鬼王', periodId: 3, targetMoney: 550, policeRate: 0.118, spawnMin: 4600, spawnMax: 7800, desc: '過到先好喺條街打橫行啦，賺滿 $550 算你勁！' }
+        ];
+
+        const UPGRADES = [
+            { id: 'price', name: '升級秘製醬汁', desc: '每份小食售價 +$4', baseCost: 80, step: 70, max: 5 },
+            { id: 'wheel', name: '改裝滾珠車轆', desc: '每次連撳走鬼進度大幅提升', baseCost: 100, step: 85, max: 5 }
+        ];
+
+        const ACHIEVEMENTS = [
+            { id: 'first_serve', name: '開檔大吉', desc: '成功完成第一張柯打' },
+            { id: 'big_heart', name: '大心臟', desc: '拉人隊去到 70% 或以上先成功走鬼' },
+            { id: 'escape_5', name: '走鬼達人', desc: '累計成功走鬼 5 次' },
+            { id: 'rich_500', name: '街頭小霸王', desc: '總資金達到 $500' }
+        ];
+
+        let saveData = {
+            money: 0,
+            unlockedStage: 1,
+            totalEscaped: 0,
+            upgrades: { price: 0, wheel: 0 },
+            achievements: []
+        };
+
+        let game = {
+            running: false,
+            mode: 'stage',
+            stage: null,
+            periodId: 0,
+            wave: 1,
+            sessionMoney: 0,
+            served: 0,
+            escaped: 0,
+            streak: 0,
+            currentOrder: null,
+            selectedFoodIds: new Set(),
+            selectedMods: new Set(),
+            policeState: 'idle', // idle | approaching | escaping
+            policeMeter: 0,
+            policeSide: 'left',
+            escapeProgress: 0,
+            nextPoliceAt: 0,
+            lastTick: 0,
+            loopId: null
+        };
+
+        function randRange(min, max) {
+            return Math.floor(Math.random() * (max - min + 1)) + min;
+        }
+
+        function loadLocalData() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    saveData = {
+                        ...saveData,
+                        ...parsed,
+                        upgrades: { ...saveData.upgrades, ...(parsed.upgrades || {}) },
+                        achievements: Array.isArray(parsed.achievements) ? parsed.achievements : []
+                    };
+                }
+            } catch (e) {
+                console.warn('讀取本機存檔失敗:', e);
+            }
+        }
+
+        function saveLocalData() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(saveData));
+            } catch (e) {
+                console.warn('寫入本機存檔失敗:', e);
+            }
+        }
+
+        function unlockAchievement(id) {
+            if (!saveData.achievements.includes(id)) {
+                saveData.achievements.push(id);
+                const ach = ACHIEVEMENTS.find(a => a.id === id);
+                if (ach) showFloatText(`解鎖成就：${ach.name}`, 'text-emerald-300');
+                saveLocalData();
+            }
+        }
+
+        function updateMoneyUI() {
+            const mMenu = document.getElementById('menuMoney');
+            const mUp = document.getElementById('upgradeMoney');
+            const mTot = document.getElementById('hudTotalMoney');
+            const mSes = document.getElementById('hudSessionMoney');
+            if (mMenu) mMenu.textContent = `$${saveData.money}`;
+            if (mUp) mUp.textContent = `$${saveData.money}`;
+            if (mTot) {
+                mTot.textContent = `$${saveData.money}`;
+                mTot.className = `font-black text-sm sm:text-base leading-tight ${saveData.money < 0 ? 'text-rose-400' : 'text-amber-300'}`;
+            }
+            if (mSes) {
+                mSes.textContent = `$${game.sessionMoney}`;
+                mSes.className = `font-black text-sm sm:text-base leading-tight ${game.sessionMoney < 0 ? 'text-rose-400' : 'text-emerald-400'}`;
+            }
+        }
+
+        function openScreen(id) {
+            ['screenMenu', 'screenStages', 'screenUpgrades', 'screenAchievements', 'screenGame'].forEach(s => {
+                const el = document.getElementById(s);
+                if (el) el.classList.toggle('hidden', s !== id);
+            });
+            if (id === 'screenStages') renderStages();
+            if (id === 'screenUpgrades') renderUpgrades();
+            if (id === 'screenAchievements') renderAchievements();
+            updateMoneyUI();
+        }
+
+        function renderStages() {
+            const wrap = document.getElementById('stageList');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            STAGES.forEach(st => {
+                const locked = st.id > saveData.unlockedStage;
+                const btn = document.createElement('button');
+                btn.className = `text-left p-3.5 rounded-2xl border-2 transition ${locked ? 'bg-slate-900/60 border-slate-800 opacity-55 cursor-not-allowed' : 'btn-retro bg-slate-900 hover:bg-slate-800 border-amber-500/60'}`;
+                btn.disabled = locked;
+                btn.innerHTML = `
+                    <div class="flex items-center justify-between mb-1">
+                        <span class="font-black text-amber-300">${st.name}</span>
+                        <span class="text-xs px-2 py-0.5 rounded ${locked ? 'bg-slate-800 text-slate-400' : 'bg-amber-500/20 text-amber-200'}">${locked ? '未解鎖' : '開檔'}</span>
+                    </div>
+                    <div class="text-xs text-slate-300">${st.desc}</div>
+                `;
+                if (!locked) btn.onclick = () => startStageMode(st);
+                wrap.appendChild(btn);
+            });
+        }
+
+        function renderUpgrades() {
+            const wrap = document.getElementById('upgradeList');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            UPGRADES.forEach(up => {
+                const lv = saveData.upgrades[up.id] || 0;
+                const cost = up.baseCost + lv * up.step;
+                const isMax = lv >= up.max;
+                const canBuy = !isMax && saveData.money >= cost;
+                const card = document.createElement('div');
+                card.className = 'p-4 rounded-2xl bg-slate-900 border border-slate-700 flex items-center justify-between gap-3';
+                card.innerHTML = `
+                    <div>
+                        <div class="font-black text-amber-300">${up.name} <span class="text-xs text-slate-400">Lv.${lv}/${up.max}</span></div>
+                        <div class="text-xs text-slate-300 mt-0.5">${up.desc}</div>
+                    </div>
+                    <button class="btn-retro px-4 py-2 rounded-xl font-black text-sm ${isMax ? 'bg-slate-800 text-slate-500' : canBuy ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-400'}" ${!canBuy ? 'disabled' : ''}>
+                        ${isMax ? '已滿級' : `$${cost}`}
+                    </button>
+                `;
+                if (canBuy) {
+                    card.querySelector('button').onclick = () => {
+                        saveData.money -= cost;
+                        saveData.upgrades[up.id] = lv + 1;
+                        saveLocalData();
+                        updateMoneyUI();
+                        renderUpgrades();
+                    };
+                }
+                wrap.appendChild(card);
+            });
+        }
+
+        function renderAchievements() {
+            const wrap = document.getElementById('achievementList');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            ACHIEVEMENTS.forEach(a => {
+                const got = saveData.achievements.includes(a.id);
+                const card = document.createElement('div');
+                card.className = `p-3.5 rounded-2xl border ${got ? 'bg-emerald-950/50 border-emerald-400' : 'bg-slate-900 border-slate-800 opacity-60'}`;
+                card.innerHTML = `
+                    <div class="font-black ${got ? 'text-emerald-300' : 'text-slate-400'}">${a.name}</div>
+                    <div class="text-xs text-slate-300 mt-0.5">${a.desc}</div>
+                `;
+                wrap.appendChild(card);
+            });
+        }
+
+        function showFloatText(text, colorClass = 'text-amber-300') {
+            const layer = document.getElementById('floatingLayer');
+            if (!layer) return;
+            const el = document.createElement('div');
+            el.className = `float-up absolute left-1/2 top-1/2 text-base sm:text-lg font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] whitespace-nowrap ${colorClass}`;
+            el.textContent = text;
+            layer.appendChild(el);
+            setTimeout(() => el.remove(), 1100);
+        }
+
+        function startStageMode(stage) {
+            game.mode = 'stage';
+            game.stage = stage;
+            game.periodId = stage.periodId;
+            game.wave = 1;
+            beginGame();
+        }
+
+        function startEndlessMode() {
+            game.mode = 'endless';
+            game.stage = null;
+            game.periodId = 0;
+            game.wave = 1;
+            beginGame();
+        }
+
+        function beginGame() {
+            game.running = true;
+            game.sessionMoney = 0;
+            game.served = 0;
+            game.escaped = 0;
+            game.streak = 0;
+            game.policeState = 'idle';
+            game.policeMeter = 0;
+            game.escapeProgress = 0;
+            game.nextPoliceAt = performance.now() + randRange(5000, 8000);
+            game.lastTick = performance.now();
+
+            const p = PERIODS[game.periodId];
+            document.getElementById('hudPeriod').textContent = p.name;
+            document.getElementById('hudGoal').textContent = game.mode === 'stage' ? `目標：$${game.stage.targetMoney}` : `無限模式・第 ${game.wave} 波`;
+            document.getElementById('hudStreak').textContent = '連中：0';
+            document.getElementById('escapeBarWrap').classList.add('hidden');
+            document.getElementById('cartEntity').classList.remove('cart-escaping', 'spinning');
+
+            openScreen('screenGame');
+            updateMoneyUI();
+            updateOfficerVisual();
+            generateNewOrder();
+
+            if (game.loopId) cancelAnimationFrame(game.loopId);
+            game.loopId = requestAnimationFrame(gameLoop);
+        }
+
+        function quitToMenu() {
+            game.running = false;
+            if (game.loopId) cancelAnimationFrame(game.loopId);
+            openScreen('screenMenu');
+        }
+
+        function generateNewOrder() {
+            const p = PERIODS[game.periodId];
+            const isLateGame = (game.mode === 'stage' && game.stage && game.stage.id >= 3) || (game.mode === 'endless' && game.wave >= 2);
+            const shuffledFoods = [...p.foods].sort(() => Math.random() - 0.5);
+
+            // 決定今張單要幾多樣主食（前期多數 1 樣，後面有機會 2 樣）
+            const multiChance = isLateGame ? 0.45 : 0.2;
+            const foodCount = Math.random() < multiChance ? 2 : 1;
+            const reqFoods = shuffledFoods.slice(0, foodCount);
+            const decoyFood = shuffledFoods[foodCount] || null;
+
+            // 合併所需調味池（最多 2 樣，避免太亂）
+            const modSet = new Set();
+            reqFoods.forEach(f => f.mods.forEach(m => modSet.add(m)));
+            const pool = [...modSet].sort(() => Math.random() - 0.5);
+            const modCount = randRange(1, Math.min(2, pool.length));
+            const reqMods = pool.slice(0, modCount);
+
+            const displayMods = reqMods.map(m => {
+                const aliases = MOD_ALIASES[m];
+                if (isLateGame && aliases && Math.random() < 0.6) {
+                    return aliases[randRange(0, aliases.length - 1)];
+                }
+                return m;
+            });
+
+            const openings = ['老闆，', '唔該，', '喂，幫手', '老細，'];
+            const open = openings[randRange(0, openings.length - 1)];
+            const foodNames = reqFoods.map(f => `「${f.name}」`).join('加');
+
+            // 後期加入模稜兩可 / 反口講法
+            let text = '';
+            if (isLateGame && decoyFood && Math.random() < 0.45) {
+                const patterns = [
+                    `${open}本來想食「${decoyFood.name}」，但唔好啦，改要${foodNames}，${displayMods.join('、')}！`,
+                    `${open}唔要「${decoyFood.name}」住，幫我執${foodNames}，${displayMods.join('、')}！`,
+                    `${open}諗諗下都係唔好「${decoyFood.name}」，我要${foodNames}，記得${displayMods.join('、')}！`
+                ];
+                text = patterns[randRange(0, patterns.length - 1)];
+            } else if (foodCount === 2) {
+                text = `${open}我要${foodNames}，兩樣都${displayMods.join('、')}！`;
+            } else {
+                text = `${open}要一份${foodNames}，${displayMods.join('、')}！`;
+            }
+
+            const totalPrice = reqFoods.reduce((sum, f) => sum + f.price, 0);
+            const totalCost = reqFoods.reduce((sum, f) => sum + f.cost, 0);
+
+            game.currentOrder = {
+                foods: reqFoods,
+                foodIds: reqFoods.map(f => f.id),
+                price: totalPrice,
+                cost: totalCost,
+                reqMods,
+                text
+            };
+            game.selectedFoodIds.clear();
+            game.selectedMods.clear();
+            document.getElementById('orderText').textContent = text;
+            renderFoodButtons();
+            renderModifiers();
+        }
+
+        function renderFoodButtons() {
+            const wrap = document.getElementById('foodButtons');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            const p = PERIODS[game.periodId];
+            p.foods.forEach(f => {
+                const active = game.selectedFoodIds.has(f.id);
+                const btn = document.createElement('button');
+                btn.className = `btn-retro w-full min-h-[52px] px-2 rounded-xl font-black text-sm sm:text-base border-2 transition ${active ? 'bg-amber-400 text-slate-950 border-white shadow-lg' : 'bg-slate-800 hover:bg-slate-700 text-amber-200 border-amber-500/40'}`;
+                btn.textContent = f.name;
+                btn.onclick = () => {
+                    if (game.selectedFoodIds.has(f.id)) game.selectedFoodIds.delete(f.id);
+                    else game.selectedFoodIds.add(f.id);
+                    renderFoodButtons();
+                };
+                wrap.appendChild(btn);
+            });
+        }
+
+        function renderModifiers() {
+            const wrap = document.getElementById('modifierButtons');
+            if (!wrap) return;
+            wrap.innerHTML = '';
+            ALL_MODIFIERS.forEach(m => {
+                const active = game.selectedMods.has(m);
+                const btn = document.createElement('button');
+                btn.className = `btn-retro w-full min-h-[52px] px-2 rounded-xl font-black text-sm sm:text-base border-2 flex items-center justify-center gap-1 transition ${active ? 'bg-amber-300 text-slate-950 border-emerald-400 shadow-lg' : 'bg-slate-800 hover:bg-slate-700 text-slate-100 border-slate-600'}`;
+                btn.innerHTML = `${active ? '<svg viewBox="0 0 20 20" class="w-4 h-4 flex-none" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 10l4 4 8-8"/></svg>' : ''}<span>${m}</span>`;
+                btn.onclick = () => {
+                    if (game.selectedMods.has(m)) game.selectedMods.delete(m);
+                    else game.selectedMods.add(m);
+                    renderModifiers();
+                };
+                wrap.appendChild(btn);
+            });
+        }
+
+        function serveOrder() {
+            if (!game.running || !game.currentOrder || game.policeState === 'escaping') return;
+            // 防連按誤觸：如果未揀任何主食及調味，只作提示，唔當落錯單扣錢
+            if (game.selectedFoodIds.size === 0 && game.selectedMods.size === 0) {
+                showFloatText('請先揀主食同調味！', 'text-sky-300');
+                return;
+            }
+            const order = game.currentOrder;
+            const foodOk = order.foodIds.length === game.selectedFoodIds.size && order.foodIds.every(id => game.selectedFoodIds.has(id));
+            const modsOk = order.reqMods.length === game.selectedMods.size && order.reqMods.every(m => game.selectedMods.has(m));
+
+            if (foodOk && modsOk) {
+                const gain = order.price + ((saveData.upgrades.price || 0) * 4 * order.foods.length);
+                game.sessionMoney += gain;
+                saveData.money += gain;
+                game.served += 1;
+                game.streak += 1;
+                document.getElementById('hudStreak').textContent = `連中：${game.streak}`;
+                showFloatText(`出餐成功！+$${gain}`, 'text-emerald-300');
+                unlockAchievement('first_serve');
+                if (saveData.money >= 500) unlockAchievement('rich_500');
+
+                if (game.mode === 'endless' && game.served % 6 === 0) {
+                    game.wave += 1;
+                    game.periodId = (game.periodId + 1) % PERIODS.length;
+                    document.getElementById('hudPeriod').textContent = PERIODS[game.periodId].name;
+                    document.getElementById('hudGoal').textContent = `無限模式・第 ${game.wave} 波`;
+                }
+
+                saveLocalData();
+                updateMoneyUI();
+
+                if (game.mode === 'stage' && game.sessionMoney >= game.stage.targetMoney) {
+                    finishGame('win', `恭喜！你成功完成「${game.stage.name}」，賺足 $${game.sessionMoney}！`);
+                    return;
+                }
+                generateNewOrder();
+            } else {
+                const penalty = order.cost;
+                game.sessionMoney -= penalty;
+                saveData.money -= penalty;
+                game.streak = 0;
+                document.getElementById('hudStreak').textContent = '連中：0';
+                showFloatText(`落錯單！-$${penalty}`, 'text-rose-400');
+                saveLocalData();
+                updateMoneyUI();
+
+                if (game.sessionMoney <= -50 || saveData.money <= -50) {
+                    finishGame('bankrupt', '落錯太多次單，蝕到爆煲（跌破 -$50），今局被迫收檔！');
+                    return;
+                }
+            }
+        }
+
+        function triggerEscapeTap() {
+            if (!game.running) return;
+            const cart = document.getElementById('cartEntity');
+            const barWrap = document.getElementById('escapeBarWrap');
+            const bar = document.getElementById('escapeBar');
+
+            if (game.policeState !== 'escaping') {
+                if (game.policeState === 'idle') {
+                    showFloatText('虛驚一場，繼續開檔！', 'text-sky-300');
+                    return;
+                }
+                game.wasDangerPercent = game.policeMeter;
+                game.policeState = 'escaping';
+                game.escapeProgress = 0;
+                barWrap.classList.remove('hidden');
+                cart.classList.add('cart-escaping', 'spinning');
+            }
+
+            const step = 18 + (saveData.upgrades.wheel || 0) * 5;
+            game.escapeProgress = Math.min(100, game.escapeProgress + step);
+            bar.style.width = `${game.escapeProgress}%`;
+
+            // 永遠向拉人隊相反方向推車走鬼（右邊嚟向左走，左邊嚟向右走）
+            const escapeDir = game.policeSide === 'right' ? -1 : 1;
+            const offsetPx = escapeDir * (game.escapeProgress / 100) * 140;
+            cart.style.left = `calc(50% + ${offsetPx}px)`;
+
+            if (game.escapeProgress >= 100) {
+                game.escaped += 1;
+                saveData.totalEscaped = (saveData.totalEscaped || 0) + 1;
+                if (game.wasDangerPercent >= 70) unlockAchievement('big_heart');
+                if (saveData.totalEscaped >= 5) unlockAchievement('escape_5');
+
+                game.policeState = 'idle';
+                game.policeMeter = 0;
+                game.nextPoliceAt = performance.now() + randRange(5500, 9500);
+                barWrap.classList.add('hidden');
+                bar.style.width = '0%';
+                cart.classList.remove('cart-escaping', 'spinning');
+                cart.style.left = '50%';
+                updateOfficerVisual();
+                showFloatText('走鬼成功！', 'text-amber-300');
+                saveLocalData();
+                generateNewOrder();
+            }
+        }
+
+        function updateOfficerVisual() {
+            const el = document.getElementById('officerEntity');
+            const scene = document.getElementById('streetScene');
+            if (!el || !scene) return;
+            if (game.policeState !== 'approaching') {
+                el.classList.add('hidden');
+                scene.classList.remove('tension-mid', 'tension-high', 'scene-shake');
+                return;
+            }
+            el.classList.remove('hidden');
+            const progress = Math.min(100, game.policeMeter) / 100;
+            const scale = 0.72 + progress * 0.88;
+            const posPct = 1.5 + progress * 35;
+            const flipX = game.policeSide === 'right' ? -1 : 1;
+            if (game.policeSide === 'left') {
+                el.style.left = `${posPct}%`;
+                el.style.right = 'auto';
+            } else {
+                el.style.right = `${posPct}%`;
+                el.style.left = 'auto';
+            }
+            el.style.transform = `scale(${scale * flipX}, ${scale})`;
+
+            scene.classList.remove('tension-mid', 'tension-high', 'scene-shake');
+            if (progress >= 0.72) {
+                scene.classList.add('tension-high', 'scene-shake');
+            } else if (progress >= 0.42) {
+                scene.classList.add('tension-mid');
+            }
+        }
+
+        function gameLoop(now) {
+            if (!game.running) return;
+            const dt = Math.min(100, now - game.lastTick);
+            game.lastTick = now;
+
+            if (game.policeState === 'idle' && now >= game.nextPoliceAt) {
+                game.policeState = 'approaching';
+                game.policeMeter = 0;
+                game.policeSide = Math.random() < 0.5 ? 'left' : 'right';
+                updateOfficerVisual();
+            } else if (game.policeState === 'approaching') {
+                const rate = game.mode === 'stage' ? game.stage.policeRate : (0.05 + game.wave * 0.01);
+                game.policeMeter += rate * (dt / 16.67) * 2.2;
+                updateOfficerVisual();
+                if (game.policeMeter >= 100) {
+                    saveData.money = Math.max(0, saveData.money - Math.max(0, game.sessionMoney));
+                    saveLocalData();
+                    finishGame('caught', '被拉人隊捉到，今局營收全部充公！');
+                    return;
+                }
+            }
+
+            game.loopId = requestAnimationFrame(gameLoop);
+        }
+
+        function finishGame(type, desc) {
+            game.running = false;
+            if (game.loopId) cancelAnimationFrame(game.loopId);
+            document.getElementById('streetScene').classList.remove('tension-mid', 'tension-high', 'scene-shake');
+            const cart = document.getElementById('cartEntity');
+            cart.classList.remove('cart-escaping', 'spinning');
+            cart.style.left = '50%';
+
+            if (type === 'win' && game.mode === 'stage') {
+                if (game.stage.id >= saveData.unlockedStage && saveData.unlockedStage < STAGES.length) {
+                    saveData.unlockedStage = game.stage.id + 1;
+                }
+                saveLocalData();
+            }
+
+            const titleMap = { win: '過關成功！', caught: '被捉到啦！', bankrupt: '蝕到爆煲！' };
+            document.getElementById('resultTitle').textContent = titleMap[type] || '收檔！';
+            document.getElementById('resultDesc').textContent = desc;
+            document.getElementById('resSession').textContent = `$${game.sessionMoney}`;
+            document.getElementById('resServed').textContent = game.served;
+            document.getElementById('resEscaped').textContent = game.escaped;
+
+            const btnRetry = document.getElementById('btnRetry');
+            if (btnRetry) {
+                const hasNextStage = type === 'win' && game.mode === 'stage' && game.stage && game.stage.id < STAGES.length;
+                if (hasNextStage) {
+                    btnRetry.textContent = '下一關';
+                    btnRetry.className = 'btn-retro py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm';
+                    btnRetry.onclick = () => nextStage();
+                } else {
+                    btnRetry.textContent = '再戰一局';
+                    btnRetry.className = 'btn-retro py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm';
+                    btnRetry.onclick = () => retryLastGame();
+                }
+            }
+
+            document.getElementById('modalResult').classList.remove('hidden');
+        }
+
+        function nextStage() {
+            document.getElementById('modalResult').classList.add('hidden');
+            if (game.stage) {
+                const next = STAGES.find(s => s.id === game.stage.id + 1);
+                if (next) {
+                    startStageMode(next);
+                    return;
+                }
+            }
+            openScreen('screenStages');
+        }
+
+        function closeResultAndMenu() {
+            document.getElementById('modalResult').classList.add('hidden');
+            openScreen('screenMenu');
+        }
+
+        function retryLastGame() {
+            document.getElementById('modalResult').classList.add('hidden');
+            if (game.mode === 'stage' && game.stage) startStageMode(game.stage);
+            else startEndlessMode();
+        }
+
+        window.openTutorial = function() {
+            const modal = document.getElementById('modalTutorial');
+            if (modal) modal.classList.remove('hidden');
+        };
+
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && game.running) {
+                e.preventDefault();
+                triggerEscapeTap();
+            }
+        });
+
+        const btnCloseTutorial = document.getElementById('btnCloseTutorial');
+        if (btnCloseTutorial) {
+            btnCloseTutorial.addEventListener('click', () => {
+                const modal = document.getElementById('modalTutorial');
+                if (modal) modal.classList.add('hidden');
+            });
+        }
+
+        try {
+            loadLocalData();
+            updateMoneyUI();
+        } catch (err) {
+            console.error('初始化失敗:', err);
+        }
+    </script>
+</body>
+</html>
